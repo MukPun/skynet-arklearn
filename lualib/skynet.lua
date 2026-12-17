@@ -493,13 +493,26 @@ end
 
 skynet.trace_timeout(false)	-- turn off by default
 
+function skynet.remove_timeout(session)
+	local co = session_id_coroutine[session]
+	if co then
+		session_id_coroutine[session] = co_create_for_timeout(function (...)
+		end, 0)
+	end
+end
+
+function skynet.have_timeout(session)
+	return session_id_coroutine[session] ~= nil
+end
+
+-- ti的单位是0.01秒 原理是因为c底层定时器一格时间轮是0.01
 function skynet.timeout(ti, func)
 	local session = auxtimeout(ti)
 	assert(session)
 	local co = co_create_for_timeout(func, ti)
 	assert(session_id_coroutine[session] == nil)
 	session_id_coroutine[session] = co
-	return co	-- for debug
+	return co, session	-- for debug
 end
 
 local function suspend_sleep(session, token)
